@@ -1,3 +1,31 @@
+# Personal Notes for Configuration
+
+Pin Configuration:
+EN+ -> Pin 5.10
+CW+ -> Pin 5.11
+CLK+ -> Pin 2.13
+CLK-, CW-, EN- -> GND
+
+
+Driver Configuration:
+Running Current: 1.5 A
+Stop Current: 20%
+Excitation Mode: 8
+Decay Setting: 50%
+AKA All switches set to high besides SW2 and S5
+
+Excitation mode	Steps/revolution	Expected motion
+1 (Full step)	   200	            Most noticeable vibration
+2 (Half step)	   400	            Some vibration
+8 (1/8 step)	   1,600	            Smooth
+16 (1/16 step)	   3,200	            Potentially even smoother
+
+
+Stepper Motor Revolutions
+Top 9.75 Revolutions per length
+Bottom 10.75
+
+
 # XMC&trade; MCU: Empty application template
 
 This is a minimal starter application template for XMC&trade; MCU devices.

@@ -39,6 +39,107 @@
 
 #include "cybsp.h"
 #include "cy_utils.h"
+#include <math.h>
+
+
+// globals
+// Current Position
+float x_pos;
+float y_pos;
+
+// Part Locations
+// green = 0, red = 1, blue = 2
+float part_x_locations[3] = {4.0, 8.0, 12.0};
+float part_y_locations[3] = {10.0, 10.0, 10.0};
+float deliver_location_x = 30.0;
+float deliver_location_y = 0.0;
+
+
+
+
+
+void move_steps_upper(int steps, bool direction){
+    if(direction){
+        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT5, 11);
+    }
+    else{
+        XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT5, 11);
+    }
+    for(int i = 0; i < steps; i++){
+        XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT2, 13);
+        XMC_Delay(1);
+        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT2, 13);
+        XMC_Delay(1);
+    }
+}
+
+// Intakes direction in CM
+// Upper goes about 0 - 60 CM
+// 30 CM / 9.75 rev * 1 rev / 1600 step  = 0.002 cm / step
+void cartesian_move(float x, float y){
+    bool x_direction;
+    int x_steps;
+    bool y_direction;
+    int y_steps;
+
+    // X movement
+    if(x > x_pos){
+        // Move up
+        x_direction = 1;
+    }
+    else{
+        // move down
+        x_direction = 0;
+    }
+    x_steps = (int)(fabs(x - x_pos) * 520);
+    // move_steps_lower(x_steps, x_direction);
+
+    if(y > y_pos){
+        // Move up
+        y_direction = 1;
+    }
+    else{
+        // move down
+        y_direction = 0;
+    }
+    y_steps = (int)(fabs(y - y_pos) * 520);
+    move_steps_upper(y_steps, y_direction);
+    x_pos = x;
+    y_pos = y;
+
+
+
+}
+
+
+// Pick part
+void pick_part(int part_number){
+    // move to approach position
+    cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 0.5);
+    // drop the actuator down
+    XMC_Delay(1000);
+
+    cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
+    // Lift up actuator or fork lift
+    XMC_Delay(1000);
+
+    cartesian_move(deliver_location_x, deliver_location_y);
+    // drop actuator
+    XMC_Delay(1000);
+
+    cartesian_move(deliver_location_x, deliver_location_y);
+    XMC_Delay(1000);
+
+    // Home
+    // Can replace with reset for calibration too
+    cartesian_move(0.0, 0.0);
+
+
+
+
+
+}
+
 
 int main(void)
 {
@@ -50,9 +151,24 @@ int main(void)
     {
         CY_ASSERT(0);
     }
+    x_pos = 0;
+    y_pos = 0;
+    // set all pins to low
+    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT5, 10);
+    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT5, 11);
+    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT2, 13);
+    // int count = 0;
 
     for (;;)
     {
+        // push button is active high
+        if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
+            pick_part(0);
+        }
+        if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 13)){
+            cartesian_move(0, 5);
+        }
+        XMC_Delay(50);
     }
 }
 
