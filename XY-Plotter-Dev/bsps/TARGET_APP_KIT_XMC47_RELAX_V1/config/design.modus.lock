@@ -1,5 +1,5 @@
-HOSTNAME=JS-Mac-9.local
-PID=8599
-PIPE=/private/var/folders/99/whsqnrqx4zncyvnh5n5csc1w0000gn/T/hcs-pipes/70767ca4-d8a1-471c-b24f-e2b36435e08c
-LIBRARIES=/Users/jackstevens/.modustoolbox/global/device-db/release-v4.41.0/props.json;/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/mtb_shared/mtb-xmclib-cat3/release-v4.7.0/props.json;
-USERNAME=jackstevens
+HOSTNAME=Supermees-MacBook-Pro.local
+PID=83733
+PIPE=/private/var/folders/5w/3c6vp4jj0vs0wkrg0qw1bp0h0000gn/T/hcs-pipes/255c42d8-1435-4695-9cc1-c1cd509c193c
+LIBRARIES=/Users/supermee/mtw/XY-Plotter-Dev/mtb_shared/mtb-xmclib-cat3/release-v4.7.0/props.json;/Users/supermee/.modustoolbox/global/device-db/release-v4.41.0/props.json;
+USERNAME=supermee
