@@ -139,21 +139,33 @@ bool RC522_CalculateCRC(uint8_t *data, uint8_t length, uint8_t result[2])
     return true;
 }
 
-void RC522_FullConfig(){
-    XMC_SPI_CH_DisableSlaveSelect(RC522_SPI);
 
+bool RC522_FullConfig()
+{
+    // cybsp_init() must already have initialized SPI2_CH0.
     XMC_GPIO_SetHardwareControl(
-        P1_0, XMC_GPIO_HWCTRL_DISABLED
+        RC522_SS,
+        XMC_GPIO_HWCTRL_DISABLED
     );
 
     XMC_GPIO_SetMode(
-        P1_0, XMC_GPIO_MODE_OUTPUT_PUSH_PULL
+        RC522_SS,
+        XMC_GPIO_MODE_OUTPUT_PUSH_PULL
     );
 
-    XMC_GPIO_SetOutputHigh(P1_0);
+    XMC_GPIO_SetOutputHigh(RC522_SS);
 
     RC522_reset();
-    XMC_Delay(50);
+
+    // Verify SPI communication before configuring RF.
+    uint8_t version = 0;
+
+    if (!RC522_Read(RC522_VERSION_REG, &version))
+        return false;
+
+    if (version == 0x00 || version == 0xFF)
+        return false;
 
     RC522_Configure();
+    return true;
 }

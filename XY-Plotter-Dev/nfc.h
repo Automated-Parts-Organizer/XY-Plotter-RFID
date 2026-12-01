@@ -17,5 +17,6 @@ bool ReadTagData(uint8_t page, uint8_t data[16]);
 bool WriteTagData(uint8_t page, const uint8_t data[4]);
 bool RC522_IsTagPresent(void);
 bool RC522_WriteTag(uint8_t page, const uint8_t data[4]);
+bool RC522_ReadTag(uint8_t page, uint8_t data[16]);
 
-//ReadTagData may need to be updated for checks. RC522_WriteTag should already have all the checks 
+//Only functions that should be used is RC522_IsTagPresent, RC522_ReadTag, RC522_WriteTag

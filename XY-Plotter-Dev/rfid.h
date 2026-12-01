@@ -6,7 +6,6 @@
 #include "pinHeaders.h"
 
 #define RC522_SPI CYBSP_DEBUG_UART_HW
-#define RC522_SS  XMC_SPI_CH_SLAVE_SELECT_0
 
 #define RC522_VERSION_REG 0x37
 
@@ -22,4 +21,4 @@ void RC522_reset(void);
 void RC522_AntennaInit(void);
 void RC522_Configure(void);
 bool RC522_CalculateCRC(uint8_t *data, uint8_t length, uint8_t result[2]);
-void RC522_FullConfig();    //just run this before the loop
+bool RC522_FullConfig();    //just run this before the loop

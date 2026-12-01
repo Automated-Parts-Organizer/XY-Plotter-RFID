@@ -3,6 +3,7 @@
 #define DATA_PIN 1
 #define SCK_PORT XMC_GPIO_PORT6
 #define SCK_PIN 2
+#define RC522_SS  P5_3
 
 //just for info
 #define RFID_MISO P5_1

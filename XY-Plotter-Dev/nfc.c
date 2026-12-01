@@ -270,35 +270,52 @@ bool RC522_IsTagPresent(void)
     return tag_selected;
 }
 
+
 bool RC522_WriteTag(uint8_t page, const uint8_t data[4])
+{
+    if (!tag_selected)
+        return false;
+
+    bool success = false;
+
+    if (data != NULL && page >= 4 && page <= 36)
+    {
+        uint8_t model;
+
+        if (GetNTAGVersion(&model) &&
+            WriteTagData(page, data))
+        {
+            uint8_t readback[16];
+
+            if (ReadTagData(page, readback))
+            {
+                success =
+                    memcmp(data, readback, 4) == 0;
+            }
+        }
+    }
+
+    RC522_HaltA();
+    tag_selected = false;
+
+    return success;
+}
+
+bool RC522_ReadTag(uint8_t page, uint8_t data[16])
 {
     if (!tag_selected || !data)
         return false;
 
-    // Use a page that can also be verified using
-    // the existing 4-page ReadTagData() function.
-    if (page < 4 || page > 36)
-        return false;
-
-    uint8_t model;
     bool success = false;
+    uint8_t model;
 
-    // Confirm NTAG213/215/216.
     if (GetNTAGVersion(&model))
     {
-        if (WriteTagData(page, data))
-        {
-            uint8_t readback[16];
-
-            // Verify by reading the data back.
-            if (ReadTagData(page, readback))
-            {
-                success = memcmp(data, readback, 4) == 0;
-            }
-        }
+        success = ReadTagData(page, data);
     }
-    // End this card session.
+
     RC522_HaltA();
     tag_selected = false;
+
     return success;
 }
