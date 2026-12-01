@@ -1,10 +1,31 @@
 # Personal Notes for Configuration
 
 Pin Configuration:
+Upper Stepper Motor
 EN+ -> Pin 5.10
 CW+ -> Pin 5.11
 CLK+ -> Pin 2.13
 CLK-, CW-, EN- -> GND
+
+Lower Stepper Motor
+EN+ -> Pin 3.4
+CW+ -> Pin 0.11
+CLK+ -> Pin 0.5
+CLK-, CW-, EN- -> GND
+
+Marked with Blue
+X-Direction Driver (lower driver)
+A+ -> Blue
+A- -> Red
+B+ -> Green
+B- -> Black
+
+
+Y-Direction Driver (upper driver)
+A+ -> Red
+A- -> Blue
+B+ -> Black
+B- -> Green
 
 
 Driver Configuration:
@@ -24,6 +45,16 @@ Excitation mode	Steps/revolution	Expected motion
 Stepper Motor Revolutions
 Top 9.75 Revolutions per length
 Bottom 10.75
+
+Pin 0.3 - EN1
+Pin 0.4 - IN1
+Pin 0.6 - IN2
+
+| Command | ENA | IN1 | IN2 |
+| Extend | HIGH | HIGH | LOW |
+| Retract | HIGH | LOW | HIGH |
+| Stop (electrical brake) | HIGH | LOW | LOW |
+| Disable drive (coast) | LOW | LOW | LOW |
 
 
 # XMC&trade; MCU: Empty application template
