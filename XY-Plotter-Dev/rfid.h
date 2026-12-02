@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include "pinHeaders.h"
 
-#define RC522_SPI CYBSP_DEBUG_UART_HW
+#define RC522_SPI XMC_SPI2_CH0
 
 #define RC522_VERSION_REG 0x37
 

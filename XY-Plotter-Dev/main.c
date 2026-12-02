@@ -39,12 +39,14 @@
 
 #include "cybsp.h"
 #include "cy_utils.h"
-#include <math.h>
 #include <stdio.h>
 
 #include "nfc.h"
 #include "loadcell.h"
+#include "xy_plotter.h"
+#include "linear_actuator.h"
 
+volatile bool success = false;
 int32_t tempWeight = 2100;
 int _write(int file, char *ptr, int len)
 {
@@ -59,274 +61,6 @@ int _write(int file, char *ptr, int len)
 }
 
 
-void motor_timer_tick(void);
-
-void CCU40_0_IRQHandler(void)
-{
-    XMC_CCU4_SLICE_ClearEvent(
-        CCU40_CC40,
-        XMC_CCU4_SLICE_IRQ_ID_PERIOD_MATCH);
-
-    motor_timer_tick();
-}
-
-// Hook control functions
-// Pin 0.3 - EN1
-// Pin 0.4 - IN1
-// Pin 0.6 - IN2
-
-void move_hook_down(){
-    XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 3);
-    XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 4);
-    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 6);
-    XMC_Delay(2000);
-    XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 3);
-    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 4);
-    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 6);
-}
-
-void move_hook_up(){
-    XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 3);
-    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 4);
-    XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 6);
-    XMC_Delay(2000);
-    XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 3);
-    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 4);
-    XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 6);
-}
-
-
-// globals
-// current position
-float x_pos;
-float y_pos;
-
-// part locations
-// green = 0, red = 1, blue = 2
-float part_x_locations[3] = {8.0, 16.0, 24.0};
-float part_y_locations[3] = {10.0, 10.0, 10.0};
-float deliver_location_x = 20.0;
-float deliver_location_y = 0.0;
-
-// timer runs every 50 us
-// motor 0 = lower, motor 1 = upper
-// use these with the driver set to 1/16
-// dont use the old move functions while these are running
-#define MOTOR_TICK_HZ       20000U  // timer ticks per second
-#define MOTOR_START_SPEED   200.0f  // start and stop speed in steps/sec
-#define MOTOR_MAX_SPEED    4000.0f  // max speed in steps/sec
-#define MOTOR_ACCEL        8000.0f  // acceleration in steps/sec squared
-#define X_STEPS_PER_CM     1040.0f  // x steps per cm at 1/16
-#define Y_STEPS_PER_CM     1040.0f  // y steps per cm at 1/16
-
-// find the time between steps using v^2 = start speed^2 + 2*a*distance
-// depth = steps from the closer end of the move
-static uint32_t motor_interval_ticks(uint32_t depth)
-{
-    float speed_squared = MOTOR_START_SPEED * MOTOR_START_SPEED +
-                          2.0f * MOTOR_ACCEL * (float)depth;
-    float speed = MOTOR_MAX_SPEED;
-    if (speed_squared < MOTOR_MAX_SPEED * MOTOR_MAX_SPEED) {
-        speed = sqrtf(speed_squared);
-    }
-
-    // round up so we dont go over the speed
-    float ticks = (float)MOTOR_TICK_HZ / speed;
-    uint32_t interval = (uint32_t)ticks;
-    if ((float)interval < ticks) ++interval;
-    // need at least one tick high and one tick low
-    return interval < 2U ? 2U : interval;
-}
-
-typedef struct {
-    volatile bool busy;
-    bool step_high;
-    uint32_t total;
-    uint32_t sent;
-    uint32_t wait_ticks;
-} motor_move_t;
-
-static motor_move_t motor_moves[2];
-
-// call from main, not an interrupt
-// returns false if the motor number is wrong or its already moving
-bool motor_move_start(unsigned motor, uint32_t steps, bool direction) {
-    if (motor > 1 || motor_moves[motor].busy) {
-        return false;
-    }
-    if (steps == 0) {
-        return true;
-    }
-
-    if (motor == 0) {
-        if (direction) XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 11);
-        else           XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 11);
-        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 5);
-    } else {
-        if (direction) XMC_GPIO_SetOutputLow(XMC_GPIO_PORT5, 11);
-        else           XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT5, 11);
-        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT2, 13);
-    }
-
-    motor_move_t *m = &motor_moves[motor];
-    m->total = steps;
-    m->sent = 0;
-    m->step_high = false;
-    m->wait_ticks = motor_interval_ticks(0); // wait before the first step
-    __DMB(); // finish setting the values before starting
-    m->busy = true;
-    return true;
-}
-
-// runs every 50 us from the timer interrupt, no delays here
-void motor_timer_tick(void) {
-    for (unsigned motor = 0; motor < 2; ++motor) {
-        motor_move_t *m = &motor_moves[motor];
-        if (!m->busy) continue;
-
-        XMC_GPIO_PORT_t *port = motor == 0 ? XMC_GPIO_PORT0 : XMC_GPIO_PORT2;
-        uint8_t pin = motor == 0 ? 5 : 13;
-
-        if (m->step_high) {
-            XMC_GPIO_SetOutputLow(port, pin); // set low after one tick
-            m->step_high = false;
-            if (m->sent == m->total) {
-                m->busy = false; // last pulse is done
-                continue;
-            }
-        }
-        if (--m->wait_ticks != 0) continue;
-
-        XMC_GPIO_SetOutputHigh(port, pin);
-        m->step_high = true;
-        ++m->sent;
-
-        // use steps sent or steps left, whichever is smaller
-        // short moves start slowing down around halfway
-        uint32_t ramp = m->sent;
-        uint32_t remaining = m->total - m->sent;
-        if (remaining > 0) --remaining;
-        if (ramp > remaining) ramp = remaining;
-        m->wait_ticks = motor_interval_ticks(ramp);
-    }
-}
-
-
-
-void move_steps_lower(int steps, bool direction){
-    if(direction){
-        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 11);
-    }
-    else{
-        XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 11);
-    }
-    for(int i = 0; i < steps; i++){
-        XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT0, 5);
-        XMC_Delay(1);
-        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT0, 5);
-        XMC_Delay(1);
-    }
-
-}
-
-void move_steps_upper(int steps, bool direction){
-    if(direction){
-        XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT5, 11);
-    }
-    else{
-        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT5, 11);
-    }
-    for(int i = 0; i < steps; i++){
-        XMC_GPIO_SetOutputHigh(XMC_GPIO_PORT2, 13);
-        XMC_Delay(1);
-        XMC_GPIO_SetOutputLow(XMC_GPIO_PORT2, 13);
-        XMC_Delay(1);
-    }
-}
-
-// takes target x and y in cm
-// upper goes about 0 - 60 cm
-// 9.75 rev * 3200 steps / 30 cm = 1040 steps per cm
-void cartesian_move(float x, float y){
-    bool x_direction;
-    int x_steps;
-    bool y_direction;
-    int y_steps;
-
-    // x movement
-    if(x > x_pos){
-        // move right
-        x_direction = 1;
-    }
-    else{
-        // move left
-        x_direction = 0;
-    }
-    x_steps = (int)(fabsf(x - x_pos) * X_STEPS_PER_CM);
-
-    if(y > y_pos){
-        // move up
-        y_direction = 1;
-    }
-    else{
-        // move down
-        y_direction = 0;
-    }
-    y_steps = (int)(fabsf(y - y_pos) * Y_STEPS_PER_CM);
-
-    motor_move_start(0, x_steps, x_direction);
-    motor_move_start(1, y_steps, y_direction);
-
-    // wait for both motors to finish
-    // timer still runs while waiting
-    while (motor_moves[0].busy || motor_moves[1].busy) {
-    }   
-    
-
-    
-    x_pos = x;
-    y_pos = y;
-
-
-
-}
-
-
-// pick part
-void pick_part(int part_number){
-    // move to approach position
-    cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 0.5);
-    // drop the actuator here (still needs code)
-    move_hook_down();
-
-    cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
-    // lift the actuator here (still needs code)
-    move_hook_up();
-
-    
-    cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 0.5);
-    // drop the actuator here (still needs code)
-
-    cartesian_move(deliver_location_x, deliver_location_y);
-    // drop the actuator here (still needs code)
-    move_hook_down();
-
-    cartesian_move(deliver_location_x, deliver_location_y - 0.5);
-    move_hook_up();
-
-    // go back to 0,0, this doesnt recalibrate
-    cartesian_move(0.0, 0.0);
-
-
-
-
-
-}
-
-
-
-
-
 int main(void)
 {
     cy_rslt_t result;
@@ -337,6 +71,7 @@ int main(void)
     {
         CY_ASSERT(0);
     }
+    /*
     x_pos = 0;
     y_pos = 0;
     // set all pins to low
@@ -358,10 +93,44 @@ int main(void)
 
     pulse(25);
     tare(100);
+    */
+    RC522_FullConfig();
 
     for (;;)
     {
+        
+        ///*
+        uint8_t data[16] = {0};
 
+        if (RC522_IsTagPresent())
+        {
+            if (RC522_ReadTag(4, data))
+            {
+                uint8_t part_id = data[0];
+
+                printf("Part ID: %u\r\n",
+                    (unsigned int)part_id);
+            }
+        }
+
+        XMC_Delay(200);
+        //*/
+        /*
+        uint8_t data[4] = {1, 0, 0, 0};
+
+        if (RC522_IsTagPresent())
+        {
+            bool success = RC522_WriteTag(4, data);
+
+            if (success)
+            {
+                printf("Part ID 1 written successfully!\r\n");
+            }
+        }
+        */
+
+
+        /*
         int32_t data = 0;
         if(HX711_Read(&data)){
             int32_t val = getTaredRaw(data);
@@ -369,9 +138,9 @@ int main(void)
             printf("Units: %d\r\n", (int)units);
         }
         XMC_Delay(500);
+        */
 
         /*
-        // buttons are active low
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
             pick_part(1);
         }
@@ -380,6 +149,8 @@ int main(void)
             move_hook_up();
         }
         */
+        // buttons are active low
+        
     }
 }
 
