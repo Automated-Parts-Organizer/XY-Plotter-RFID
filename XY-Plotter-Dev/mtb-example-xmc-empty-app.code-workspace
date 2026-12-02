@@ -18,9 +18,9 @@
         //mtb//      macOS  : $HOME/Library/Application Support/Code/User/settings.json
         //mtb//      Linux  : $HOME/.config/Code/User/settings.json
         //mtb//
-        "modustoolbox.toolsPath": "/Users/jackstevens/Applications/ModusToolbox/tools_3.9",
-        "cortex-debug.armToolchainPath": "/Users/jackstevens/Applications/mtb-gcc-arm-eabi/14.2.1/gcc/bin",
-        "cortex-debug.openocdPath": "${config:modustoolbox.toolsPath}/../../ModusToolboxProgtools-2.0/openocd/bin/openocd",
+        "modustoolbox.toolsPath": "/Users/supermee/Applications/ModusToolbox/tools_3.9",
+        "cortex-debug.armToolchainPath": "/Users/supermee/Applications/mtb-gcc-arm-eabi/14.2.1/gcc/bin",
+        "cortex-debug.openocdPath": "${config:modustoolbox.toolsPath}/../../ModusToolboxProgtools-1.9/openocd/bin/openocd",
         "cortex-debug.JLinkGDBServerPath.windows": "/Applications/SEGGER/JLink/JLinkGDBServerCLExe",
         "cortex-debug.JLinkGDBServerPath.osx": "/Applications/SEGGER/JLink/JLinkGDBServerCLExe",
         "cortex-debug.JLinkGDBServerPath.linux": "/Applications/SEGGER/JLink/JLinkGDBServerCLExe",

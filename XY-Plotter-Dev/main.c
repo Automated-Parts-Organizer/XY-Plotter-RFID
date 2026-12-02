@@ -40,6 +40,24 @@
 #include "cybsp.h"
 #include "cy_utils.h"
 #include <math.h>
+#include <stdio.h>
+
+#include "nfc.h"
+#include "loadcell.h"
+
+int32_t tempWeight = 2100;
+int _write(int file, char *ptr, int len)
+{
+   (void)file;
+   for (int i = 0; i < len; i++){
+       if (ptr[i] == '\n'){
+           XMC_UART_CH_Transmit(CYBSP_DEBUG_UART_HW, '\r');
+       }
+       XMC_UART_CH_Transmit(CYBSP_DEBUG_UART_HW, ptr[i]);
+   }
+   return len;
+}
+
 
 void motor_timer_tick(void);
 
@@ -337,8 +355,22 @@ int main(void)
     NVIC_SetPriority(CCU40_0_IRQn, 3U);
     NVIC_EnableIRQ(CCU40_0_IRQn);
 
+
+    pulse(25);
+    tare(100);
+
     for (;;)
     {
+
+        int32_t data = 0;
+        if(HX711_Read(&data)){
+            int32_t val = getTaredRaw(data);
+            int units = getUnits(val, tempWeight);
+            printf("Units: %d\r\n", (int)units);
+        }
+        XMC_Delay(500);
+
+        /*
         // buttons are active low
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
             pick_part(1);
@@ -346,11 +378,8 @@ int main(void)
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 13)){
             move_hook_down();
             move_hook_up();
-
         }
-
-
-        
+        */
     }
 }
 
