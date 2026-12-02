@@ -1,4 +1,6 @@
-#define RC522_RST P5_2
+//pinHeaders.h
+
+#define RC522_RST P6_3
 #define DATA_PORT XMC_GPIO_PORT6
 #define DATA_PIN 1
 #define SCK_PORT XMC_GPIO_PORT6

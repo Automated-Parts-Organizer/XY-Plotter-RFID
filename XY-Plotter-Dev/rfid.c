@@ -28,7 +28,7 @@ bool RC522_Read(uint8_t reg, uint8_t *value)
 {
     uint8_t temp;
 
-    XMC_GPIO_SetOutputLow(P1_0);
+    XMC_GPIO_SetOutputLow(RC522_SS);
 
     bool success = RC522_Transmit(
         ((reg << 1) & 0x7E) | 0x80,
@@ -38,7 +38,7 @@ bool RC522_Read(uint8_t reg, uint8_t *value)
     if (success)
         success = RC522_Transmit(0x00, value);
 
-    XMC_GPIO_SetOutputHigh(P1_0);
+    XMC_GPIO_SetOutputHigh(RC522_SS);
 
     return success;
 }
@@ -48,7 +48,7 @@ bool RC522_Write(uint8_t reg, uint8_t value)
 {
     uint8_t temp;
 
-    XMC_GPIO_SetOutputLow(P1_0);
+    XMC_GPIO_SetOutputLow(RC522_SS);
 
     bool success = RC522_Transmit(
         (reg << 1) & 0x7E,
@@ -58,7 +58,7 @@ bool RC522_Write(uint8_t reg, uint8_t value)
     if (success)
         success = RC522_Transmit(value, &temp);
 
-    XMC_GPIO_SetOutputHigh(P1_0);
+    XMC_GPIO_SetOutputHigh(RC522_SS);
 
     return success;
 }
