@@ -10,3 +10,4 @@ bool tare(uint8_t samples);
 bool calibrate(float known_grams);
 int32_t convertToGrams(int32_t data);
 int32_t getTaredRaw(int32_t data);
+int getUnits(int32_t data, int32_t countsPerUnit);

@@ -84,15 +84,20 @@ bool tare(uint8_t samples)
     return true;
 }
 
-int getTaredRaw(int32_t data){
-    data = data - zero_offset;
+int32_t getTaredRaw(int32_t data)
+{
+    return data - zero_offset;
+}
+
+int getUnits(int32_t data, int32_t countsPerUnit){
+    return ((data < 0) == (countsPerUnit < 0)) ? ((data + countsPerUnit/2)/countsPerUnit) : ((data - countsPerUnit/2)/countsPerUnit);
 }
 
 // Call with a known calibration weight
 // already resting on the load cell.
-bool calibrate(float known_grams)
+bool calibrate(float knownGrams)
 {
-    if (known_grams <= 0.0f)
+    if (knownGrams <= 0.0f)
         return false;
 
     int32_t raw;
@@ -100,12 +105,12 @@ bool calibrate(float known_grams)
     if (!HX711_Read(&raw))
         return false;
 
-    counts_per_gram =((float)raw - (float)zero_offset) /known_grams;
+    counts_per_gram =((float)raw - (float)zero_offset) /knownGrams;
 
     return counts_per_gram != 0.0f;
 }
 
-int convertToGrams(int32_t data)
+int32_t convertToGrams(int32_t data)
 {
     if (counts_per_gram == 0.0f)
         return 0; // Not calibrated
