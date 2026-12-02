@@ -346,3 +346,17 @@
 37	57	1796184389597191017	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	c71322dac949e74e
 1	36	1796184441020025420	/Users/supermee/mtw/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/main.o	f2d8af3c054ab91c
 36	56	1796184441054730083	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	c71322dac949e74e
+11	177	1796185747964417326	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/bsps/APP_KIT_XMC47_RELAX_V1/config/GeneratedSource/cycfg_pins.o	d16852b4afd54616
+12	177	1796185747965023369	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/linear_actuator.o	a107bdaf94cfd01b
+11	177	1796185747963741450	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/bsps/APP_KIT_XMC47_RELAX_V1/config/GeneratedSource/cycfg.o	2fdd6d7a570832c5
+12	177	1796185747964740369	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/bsps/APP_KIT_XMC47_RELAX_V1/cybsp.o	f89f52f45d626350
+13	180	1796185747966126204	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/main.o	829de08e03e89746
+12	184	1796185747965536704	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/loadcell.o	8631e1eff165ac8c
+14	186	1796185747967436665	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/rfid.o	7113558c2046ed51
+15	191	1796185747968356875	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/xy_plotter.o	ad843b99e7d7a422
+13	198	1796185747966545080	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/nfc.o	cbab67842c264eb7
+198	259	1796185748150882440	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	e7e52054cf4bfcec
+11	142	1796185864177763021	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/main.o	829de08e03e89746
+142	198	1796185864308891455	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	e7e52054cf4bfcec
+12	161	1796186613832646324	/Users/jackstevens/Documents/EECS373/FinalProject/XY-Plotter-Dev/XY-Plotter-Dev/build/Debug/local/main.o	829de08e03e89746
+161	226	1796186613982154165	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	e7e52054cf4bfcec

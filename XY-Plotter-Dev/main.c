@@ -71,7 +71,7 @@ int main(void)
     {
         CY_ASSERT(0);
     }
-    /*
+    
     x_pos = 0;
     y_pos = 0;
     // set all pins to low
@@ -90,10 +90,11 @@ int main(void)
     NVIC_SetPriority(CCU40_0_IRQn, 3U);
     NVIC_EnableIRQ(CCU40_0_IRQn);
 
-
+    /*
     pulse(25);
     tare(100);
     */
+    
     RC522_FullConfig();
 
     for (;;)
@@ -108,12 +109,35 @@ int main(void)
             {
                 uint8_t part_id = data[0];
 
-                printf("Part ID: %u\r\n",
-                    (unsigned int)part_id);
+                pick_part(part_id);
             }
         }
 
         XMC_Delay(200);
+
+        // Read tag
+        uint8_t read_data[4];
+        if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
+            volatile bool read_successful = RC522_ReadTag(4, read_data);
+            if(read_successful){
+                // get part from the data
+                int part_number = read_data[3];
+                pick_part(part_number);
+            }
+        }
+
+
+        
+        // // buttons are active low
+        // if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
+        //     pick_part(0);
+        // }
+        // if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 13)){
+        //     move_hook_down();
+        //     move_hook_up();
+        // }
+
+
         //*/
         /*
         uint8_t data[4] = {1, 0, 0, 0};

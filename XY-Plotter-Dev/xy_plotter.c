@@ -58,10 +58,20 @@ float y_pos;
 
 // part locations
 // green = 0, red = 1, blue = 2
-float part_x_locations[3] = {8.0, 16.0, 24.0};
-float part_y_locations[3] = {10.0, 10.0, 10.0};
-float deliver_location_x = 20.0;
-float deliver_location_y = 0.0;
+float part_x_locations[6] = {9.0, 18.0, 27.0, 9.0, 18.0, 27.0};
+float part_y_locations[6] = {27.0, 27.0, 27.0, 18.0, 18.0, 18.0};
+
+float row_approach_location_x[3] = {9.0, 18.0, 27.0};
+float row_approach_location_y[3] = {7.0, 7.0, 7.0};
+
+float store_x_locations[6] = {0.0, 0.0, 0.0, 18.0, 9.0, 18.0};
+float store_y_locations[6] = {0.0, 0.0, 0.0, 9.0, 9.0, 9.0};
+
+float deliver_location_x = 25.0;
+float deliver_location_y = 0.5;
+
+float sort_location_x = 9.0;
+float sort_location_y = 1.0;
 
 // timer runs every 50 us
 // motor 0 = lower, motor 1 = upper
@@ -73,6 +83,17 @@ float deliver_location_y = 0.0;
 #define MOTOR_ACCEL        8000.0f  // acceleration in steps/sec squared
 #define X_STEPS_PER_CM     1040.0f  // x steps per cm at 1/16
 #define Y_STEPS_PER_CM     1040.0f  // y steps per cm at 1/16
+
+// limit switches (dummy pins, change to the real ones)
+// switch goes from the pin to GND, internal pull-up, pressed = LOW
+#define X_LIMIT_PORT       XMC_GPIO_PORT14
+#define X_LIMIT_PIN        0U
+#define Y_LIMIT_PORT       XMC_GPIO_PORT14
+#define Y_LIMIT_PIN        1U
+
+#define HOME_SPEED         1000U    // homing speed in steps/sec, no ramp
+#define HOME_MAX_CM        70.0f    // give up if no switch after this far
+#define HOME_BACKOFF_CM    0.5f     // move this far off the switch, then call it 0
 
 // find the time between steps using v^2 = start speed^2 + 2*a*distance
 // depth = steps from the closer end of the move
@@ -99,13 +120,18 @@ typedef struct {
     uint32_t total;
     uint32_t sent;
     uint32_t wait_ticks;
+    bool homing;         // slow constant speed, stop when the limit switch is pressed
+    volatile bool hit_limit; // set by the tick when a homing move hit the switch
 } motor_move_t;
 
 static motor_move_t motor_moves[2];
 
-// call from main, not an interrupt
-// returns false if the motor number is wrong or its already moving
-bool motor_move_start(unsigned motor, uint32_t steps, bool direction) {
+static bool limit_pressed(unsigned motor) {
+    if (motor == 0) return XMC_GPIO_GetInput(X_LIMIT_PORT, X_LIMIT_PIN) == 0U;
+    return XMC_GPIO_GetInput(Y_LIMIT_PORT, Y_LIMIT_PIN) == 0U;
+}
+
+static bool motor_start(unsigned motor, uint32_t steps, bool direction, bool homing) {
     if (motor > 1 || motor_moves[motor].busy) {
         return false;
     }
@@ -127,10 +153,19 @@ bool motor_move_start(unsigned motor, uint32_t steps, bool direction) {
     m->total = steps;
     m->sent = 0;
     m->step_high = false;
-    m->wait_ticks = motor_interval_ticks(0); // wait before the first step
+    m->homing = homing;
+    m->hit_limit = false;
+    m->wait_ticks = homing ? (MOTOR_TICK_HZ / HOME_SPEED)
+                           : motor_interval_ticks(0); // wait before the first step
     __DMB(); // finish setting the values before starting
     m->busy = true;
     return true;
+}
+
+// call from main, not an interrupt
+// returns false if the motor number is wrong or its already moving
+bool motor_move_start(unsigned motor, uint32_t steps, bool direction) {
+    return motor_start(motor, steps, direction, false);
 }
 
 // runs every 50 us from the timer interrupt, no delays here
@@ -141,6 +176,15 @@ void motor_timer_tick(void) {
 
         XMC_GPIO_PORT_t *port = motor == 0 ? XMC_GPIO_PORT0 : XMC_GPIO_PORT2;
         uint8_t pin = motor == 0 ? 5 : 13;
+
+        // homing: stop as soon as the switch reads pressed
+        if (m->homing && limit_pressed(motor)) {
+            XMC_GPIO_SetOutputLow(port, pin);
+            m->step_high = false;
+            m->hit_limit = true;
+            m->busy = false;
+            continue;
+        }
 
         if (m->step_high) {
             XMC_GPIO_SetOutputLow(port, pin); // set low after one tick
@@ -155,6 +199,11 @@ void motor_timer_tick(void) {
         XMC_GPIO_SetOutputHigh(port, pin);
         m->step_high = true;
         ++m->sent;
+
+        if (m->homing) {
+            m->wait_ticks = MOTOR_TICK_HZ / HOME_SPEED; // constant slow speed
+            continue;
+        }
 
         // use steps sent or steps left, whichever is smaller
         // short moves start slowing down around halfway
@@ -237,8 +286,6 @@ void cartesian_move(float x, float y){
     while (motor_moves[0].busy || motor_moves[1].busy) {
     }   
     
-
-    
     x_pos = x;
     y_pos = y;
 
@@ -247,33 +294,174 @@ void cartesian_move(float x, float y){
 }
 
 
+void move_part(int part_number, int move_part_number){
+    // MOVE box in front
+        // move to approach position
+        cartesian_move(part_x_locations[move_part_number], part_y_locations[move_part_number] - 9);
+        // drop the actuator here (still needs code)
+        move_hook_down();
+
+        cartesian_move(part_x_locations[move_part_number], part_y_locations[move_part_number]);
+        // lift the actuator here (still needs code)
+        move_hook_up();
+
+        // move backward out of row without hitting anything
+        cartesian_move(part_x_locations[move_part_number], part_y_locations[move_part_number] - 9);
+        // drop the actuator here (still needs code)
+
+        cartesian_move(store_x_locations[move_part_number], store_y_locations[move_part_number]);
+        // drop the actuator here (still needs code)
+        move_hook_down();
+
+        cartesian_move(store_x_locations[move_part_number], store_y_locations[move_part_number] - 1);
+        move_hook_up();
+
+        // move back in line with the desired part
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 9);
+}
+
+void move_part_back(int part_number){
+    // MOVE box in front
+        // move to approach position
+        cartesian_move(store_x_locations[part_number], store_y_locations[part_number] - 1);
+        move_hook_down();
+
+        // Move hook under handle
+        cartesian_move(store_x_locations[part_number], store_y_locations[part_number]);
+        // Pick up part
+        move_hook_up();
+
+        // move in line with row
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 9);
+
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
+        // drop hook
+        move_hook_down();
+
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 1);
+        move_hook_up();
+
+        // move backward out of row without hitting anything
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 9);
+
+
+}
+
+
 // pick part
 void pick_part(int part_number){
-    // move to approach position
-    cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 0.5);
-    // drop the actuator here (still needs code)
+    plotter_busy = true;
+
+    if(part_number <= 2){
+
+        // move the part in the way out of the way
+        move_part(part_number, part_number + 3); // part number + 3 is the part we need to move out of the way
+
+
+        // Pick actual box
+        // move to approach position
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 1);
+        // drop the actuator here (still needs code)
+        move_hook_down();
+
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
+        // lift the actuator here (still needs code)
+        move_hook_up();
+
+        // Move back through row
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 18);
+        // drop the actuator here (still needs code)
+
+        cartesian_move(deliver_location_x, deliver_location_y);
+        // drop the actuator here (still needs code)
+        move_hook_down();
+
+        cartesian_move(deliver_location_x, deliver_location_y - 0.5);
+        move_hook_up();
+
+
+        // Move stored part back
+        move_part_back(part_number + 3);
+
+        // go back to 0,0 and recalibrate with the limit switches
+        home();
+        plotter_busy = false;
+
+
+    }
+    else{
+        
+        // move to approach position
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 9);
+        // drop the actuator here (still needs code)
+        move_hook_down();
+
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
+        // lift the actuator here (still needs code)
+        move_hook_up();
+
+        
+        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 9);
+        // drop the actuator here (still needs code)
+
+        cartesian_move(deliver_location_x, deliver_location_y);
+        // drop the actuator here (still needs code)
+        move_hook_down();
+
+        cartesian_move(deliver_location_x, deliver_location_y - 0.5);
+        move_hook_up();
+
+        // go back to 0,0 and recalibrate with the limit switches
+        home();
+        plotter_busy = false;
+    }
+
+
+}
+
+void sort_part(int part_number){
+    if(part_number <= 2){
+        move_part(part_number, part_number + 3);
+    }
+    cartesian_move(sort_location_x, sort_location_y - 1);
     move_hook_down();
 
-    cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
-    // lift the actuator here (still needs code)
+    cartesian_move(sort_location_x, sort_location_y);
     move_hook_up();
 
-    
-    cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 0.5);
-    // drop the actuator here (still needs code)
 
-    cartesian_move(deliver_location_x, deliver_location_y);
-    // drop the actuator here (still needs code)
-    move_hook_down();
-
-    cartesian_move(deliver_location_x, deliver_location_y - 0.5);
-    move_hook_up();
-
-    // go back to 0,0, this doesnt recalibrate
-    cartesian_move(0.0, 0.0);
+}
 
 
+// drive both axes toward 0 until each hits its limit switch,
+// back off 0.5 cm, and call that (0, 0)
+// returns false if a switch was never hit
+bool home(void){
+    const XMC_GPIO_CONFIG_t limit_config = {
+        .mode = XMC_GPIO_MODE_INPUT_PULL_UP,
+    };
+    XMC_GPIO_Init(X_LIMIT_PORT, X_LIMIT_PIN, &limit_config);
+    XMC_GPIO_Init(Y_LIMIT_PORT, Y_LIMIT_PIN, &limit_config);
 
+    // 1. move toward 0 slowly, each motor stops on its own switch
+    motor_start(0, (uint32_t)(HOME_MAX_CM * X_STEPS_PER_CM), false, true);
+    motor_start(1, (uint32_t)(HOME_MAX_CM * Y_STEPS_PER_CM), false, true);
+    while (motor_moves[0].busy || motor_moves[1].busy) {
+    }
 
+    // went the whole distance without a switch, check the wiring
+    if (!motor_moves[0].hit_limit || !motor_moves[1].hit_limit) {
+        return false;
+    }
 
+    // 2. back off the switches
+    motor_move_start(0, (uint32_t)(HOME_BACKOFF_CM * X_STEPS_PER_CM), true);
+    motor_move_start(1, (uint32_t)(HOME_BACKOFF_CM * Y_STEPS_PER_CM), true);
+    while (motor_moves[0].busy || motor_moves[1].busy) {
+    }
+
+    // 3. this is the new 0, 0
+    x_pos = 0.0f;
+    y_pos = 0.0f;
+    return true;
 }
