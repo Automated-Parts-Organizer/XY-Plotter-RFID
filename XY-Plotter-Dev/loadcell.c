@@ -1,7 +1,8 @@
 #include "loadcell.h"
 
-// Haven't tested for this because we don't currently have bridge ADC
 
+
+//Have these as member variables or something for the thingy
 static int32_t zero_offset = 0;
 static float counts_per_gram = 0.0f;
 
