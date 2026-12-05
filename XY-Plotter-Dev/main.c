@@ -101,30 +101,28 @@ int main(void)
     {
         
         ///*
-        uint8_t data[16] = {0};
+        // uint8_t data[16] = {0};
 
-        if (RC522_IsTagPresent())
-        {
-            if (RC522_ReadTag(4, data))
-            {
-                uint8_t part_id = data[0];
+        // if (RC522_IsTagPresent())
+        // {
+        //     if (RC522_ReadTag(4, data))
+        //     {
+        //         uint8_t part_id = data[0];
 
-                pick_part(part_id);
-            }
-        }
+        //         pick_part(part_id);
+        //     }
+        // }
 
         XMC_Delay(200);
 
         // Read tag
-        uint8_t read_data[4];
-        if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
-            volatile bool read_successful = RC522_ReadTag(4, read_data);
-            if(read_successful){
-                // get part from the data
-                int part_number = read_data[3];
-                pick_part(part_number);
+        uint8_t read_data[16];
+        // if (!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)) {
+            if (RC522_IsTagPresent() &&
+                RC522_ReadTag(4, read_data)) {
+                printf("%u\n", (unsigned)read_data[0]);
             }
-        }
+        // }
 
 
         
@@ -154,25 +152,24 @@ int main(void)
         */
 
 
-        /*
-        int32_t data = 0;
-        if(HX711_Read(&data)){
-            int32_t val = getTaredRaw(data);
-            int units = getUnits(val, tempWeight);
-            printf("Units: %d\r\n", (int)units);
-        }
-        XMC_Delay(500);
-        */
+        
+        // int32_t data = 0;
+        // if(HX711_Read(&data)){
+        //     int32_t val = getTaredRaw(data);
+        //     int units = getUnits(val, tempWeight);
+        //     printf("Units: %d\r\n", (int)units);
+        // }
+        // XMC_Delay(500);
+        
 
-        /*
+        
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
-            pick_part(1);
+            sort_part(3);
         }
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 13)){
-            move_hook_down();
-            move_hook_up();
+            home();
         }
-        */
+        
         // buttons are active low
         
     }

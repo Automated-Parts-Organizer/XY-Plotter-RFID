@@ -29,6 +29,7 @@ void move_steps_lower(int steps, bool direction);
 void move_steps_upper(int steps, bool direction);
 void cartesian_move(float x, float y);
 void pick_part(int part_number);
+void sort_part(int part_number);
 bool home(void);
 
 #endif
