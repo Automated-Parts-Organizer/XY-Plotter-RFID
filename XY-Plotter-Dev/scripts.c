@@ -1,4 +1,5 @@
 #include "scripts.h"
+#include "loadcell.h"
 
 struct box
 {

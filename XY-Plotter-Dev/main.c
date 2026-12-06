@@ -45,6 +45,7 @@
 #include "loadcell.h"
 #include "xy_plotter.h"
 #include "linear_actuator.h"
+#include "uart_com.h"
 
 volatile bool success = false;
 int32_t tempWeight = 2100;
@@ -97,6 +98,8 @@ int main(void)
     
     RC522_FullConfig();
 
+    char test_char = 'A';
+
     for (;;)
     {
         
@@ -113,8 +116,12 @@ int main(void)
         //     }
         // }
 
-        XMC_Delay(200);
+        // Uart test - Caleb
+        UART1_SendByte((uint8_t)test_char);
+        test_char = (test_char < 'Z') ? (test_char + 1) : 'A';
 
+        XMC_Delay(200);
+        
         // Read tag
         uint8_t read_data[16];
         // if (!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)) {
