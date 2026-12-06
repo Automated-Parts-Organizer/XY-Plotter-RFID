@@ -9,5 +9,9 @@ void UART1_SendByte(uint8_t byte);
 void UART1_SendString(const char *str);
 bool UART1_HasData(void);
 uint8_t UART1_ReadByte(void);
+bool UART1_TryReadChar(char *out);
+
+extern volatile uint8_t rx_byte;
+extern volatile bool rx_ready;
 
 #endif

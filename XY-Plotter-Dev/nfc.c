@@ -61,7 +61,7 @@ bool NFC_Comm(const uint8_t *tx, uint8_t tx_len, uint8_t tx_bits, uint8_t *rx, u
 bool RC522_SelectNTAG(uint8_t uid[7])
 {
     // Detect card.
-    uint8_t request = 0x26;
+    uint8_t request = 0x52;
     uint8_t atqa[2];
     uint8_t len = 2, bits = 0;
 
@@ -303,16 +303,10 @@ bool RC522_WriteTag(uint8_t page, const uint8_t data[4])
 
 bool RC522_ReadTag(uint8_t page, uint8_t data[16])
 {
-    if (!tag_selected || !data)
+    if (!tag_selected || data == NULL)
         return false;
 
-    bool success = false;
-    uint8_t model;
-
-    if (GetNTAGVersion(&model))
-    {
-        success = ReadTagData(page, data);
-    }
+    bool success = ReadTagData(page, data);
 
     RC522_HaltA();
     tag_selected = false;

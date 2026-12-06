@@ -98,6 +98,8 @@ int main(void)
     
     RC522_FullConfig();
 
+    UART1_Init(115200U);
+
     char test_char = 'A';
 
     for (;;)
@@ -117,18 +119,77 @@ int main(void)
         // }
 
         // Uart test - Caleb
-        UART1_SendByte((uint8_t)test_char);
-        test_char = (test_char < 'Z') ? (test_char + 1) : 'A';
 
-        XMC_Delay(200);
+
+        char received;
+        uint8_t read_data[16];
+        if(UART1_TryReadChar(&received)){
+            printf("RX: %c\n", received);
+            if(received >= '1' && received <= '6'){
+                UART1_SendByte('F');
+                int part_number = received - '0';
+                pick_part(part_number - 1);
+                UART1_SendByte('D');
+
+            }
+        }
+        else if (RC522_IsTagPresent() &&
+                    RC522_ReadTag(4, read_data)){ // The user is done with the box, return
+
+            UART1_SendByte((char)('0' + read_data[0]));
+            printf("Sending: %u\n", (unsigned)read_data[0]);
+            int id = read_data[0];
+
+            while(!UART1_TryReadChar(&received)){
+
+            }
+            if(received == 'A'){
+                UART1_SendByte('S'); // Sorting
+                if(id >= 1 && id <= 6){
+
+                    sort_part(id - 1);
+                    UART1_SendByte('R'); // Returned
+                }
+            }
+            else{
+                // Nothing
+            }
+        }
+        
+        
+
+
+
+        // On receive byte from other controller - start pick part
+        // send back 'F' fetching byte
+
+        // once complete, send done
+
+        // send sorting byte when sorting
+
+
+
+        
         
         // Read tag
-        uint8_t read_data[16];
+        // uint8_t read_data[16];
+        // uint8_t data[4] = {1, 0, 0, 0};
+        // if(RC522_IsTagPresent()){
+        //     printf("tag present");
+        // }
+        // for(int i = 0; i < 500; ++i){
+        //     bool success = RC522_ReadTag(4, read_data);
+        //     if (success){
+        //         printf("Read to NFC Tag \nData: %u", read_data[0]);
+        //         break;
+        //     }
+        // }
         // if (!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)) {
-            if (RC522_IsTagPresent() &&
-                RC522_ReadTag(4, read_data)) {
-                printf("%u\n", (unsigned)read_data[0]);
-            }
+
+        //     if (RC522_IsTagPresent() &&
+        //         RC522_ReadTag(4, read_data)) {
+        //         printf("%u\n", (unsigned)read_data[0]);
+        //     }
         // }
 
 
@@ -170,16 +231,21 @@ int main(void)
         
 
         
-        if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
-            sort_part(3);
-        }
+        // if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
+        //     sort_part(3);
+        // }
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 13)){
-            home();
+            move_hook_down();
+        }
+        if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
+            move_hook_up();
         }
         
         // buttons are active low
         
     }
 }
+
+
 
 // end of file

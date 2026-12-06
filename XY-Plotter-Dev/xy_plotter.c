@@ -354,13 +354,13 @@ void move_part_back(int part_number){
 
 // pick part
 void pick_part(int part_number){
+    part_number = part_number;
     plotter_busy = true;
 
     if(part_number <= 2){
 
         // move the part in the way out of the way
         move_part(part_number, part_number + 3); // part number + 3 is the part we need to move out of the way
-
 
         // Pick actual box
         // move to approach position
