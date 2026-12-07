@@ -62,8 +62,7 @@ int _write(int file, char *ptr, int len)
 }
 
 
-int main(void)
-{
+int main(void){
     cy_rslt_t result;
 
     // set up the board and timer
@@ -101,25 +100,12 @@ int main(void)
     UART1_Init(115200U);
 
     char test_char = 'A';
+    int i = 5;
+    home();
 
     for (;;)
     {
-        
-        ///*
-        // uint8_t data[16] = {0};
-
-        // if (RC522_IsTagPresent())
-        // {
-        //     if (RC522_ReadTag(4, data))
-        //     {
-        //         uint8_t part_id = data[0];
-
-        //         pick_part(part_id);
-        //     }
-        // }
-
-        // Uart test - Caleb
-
+    
 
         char received;
         uint8_t read_data[16];
@@ -130,6 +116,7 @@ int main(void)
                 int part_number = received - '0';
                 pick_part(part_number - 1);
                 UART1_SendByte('D');
+                bin_present[part_number - 1] = false;
 
             }
         }
@@ -149,6 +136,7 @@ int main(void)
 
                     sort_part(id - 1);
                     UART1_SendByte('R'); // Returned
+                    bin_present[id - 1] = true;
                 }
             }
             else{
@@ -156,20 +144,7 @@ int main(void)
             }
         }
         
-        
-
-
-
-        // On receive byte from other controller - start pick part
-        // send back 'F' fetching byte
-
-        // once complete, send done
-
-        // send sorting byte when sorting
-
-
-
-        
+    
         
         // Read tag
         // uint8_t read_data[16];
@@ -235,10 +210,11 @@ int main(void)
         //     sort_part(3);
         // }
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 13)){
-            move_hook_down();
+            pick_part(5);
+            pick_part(2);
         }
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
-            move_hook_up();
+            sort_part(3);
         }
         
         // buttons are active low

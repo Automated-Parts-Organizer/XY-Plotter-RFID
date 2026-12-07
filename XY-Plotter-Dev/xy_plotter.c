@@ -58,20 +58,22 @@ float y_pos;
 
 // part locations
 // green = 0, red = 1, blue = 2
-float part_x_locations[6] = {2.0, 11.0, 18.0, 2.0, 11.0, 18.0};
-float part_y_locations[6] = {27.0, 27.0, 27.0, 18.0, 18.0, 18.0};
+float part_x_locations[6] = {5.0, 12.625, 20.25, 5.0, 12.625, 20.25};
+float part_y_locations[6] = {25.625, 25.625, 25.625, 18.0, 18.0, 18.0};
 
 // float row_approach_location_x[3] = {9.0, 18.0, 27.0};
 // float row_approach_location_y[3] = {7.0, 7.0, 7.0};
 
-float store_x_locations[6] = {0.0, 0.0, 0.0, 18.0, 9.0, 18.0};
-float store_y_locations[6] = {0.0, 0.0, 0.0, 9.0, 9.0, 9.0};
+float store_x_locations[6] = {0.0, 0.0, 0.0, 12.625, 20.25, 12.625};
+float store_y_locations[6] = {0.0, 0.0, 0.0, 10.25, 10.25, 10.25};
 
-float deliver_location_x = 25.0;
+float deliver_location_x = 28.0;
 float deliver_location_y = 2.0;
 
-float sort_location_x = 2.0;
+float sort_location_x = 12.625;
 float sort_location_y = 2.0;
+
+bool bin_present[6] = {true, true, true, true, true, true};
 
 bool plotter_busy = false;
 
@@ -302,11 +304,11 @@ void move_part(int part_number, int move_part_number){
     // MOVE box in front
         // move to approach position
         cartesian_move(part_x_locations[move_part_number], part_y_locations[move_part_number] - 2);
-        // drop the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_down();
 
         cartesian_move(part_x_locations[move_part_number], part_y_locations[move_part_number]);
-        // lift the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_up();
 
         // move backward out of row without hitting anything
@@ -315,34 +317,39 @@ void move_part(int part_number, int move_part_number){
 
         cartesian_move(store_x_locations[move_part_number], store_y_locations[move_part_number]);
         // drop the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_down();
 
         cartesian_move(store_x_locations[move_part_number], store_y_locations[move_part_number] - 2);
+        XMC_Delay(10);
         move_hook_up();
 
         // move back in line with the desired part
-        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 18);
+        // cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 18);
 }
 
 void move_part_back(int part_number){
     // MOVE box in front
         // move to approach position
         cartesian_move(store_x_locations[part_number], store_y_locations[part_number] - 2);
+        XMC_Delay(10);
         move_hook_down();
 
         // Move hook under handle
         cartesian_move(store_x_locations[part_number], store_y_locations[part_number]);
         // Pick up part
+        XMC_Delay(10);
         move_hook_up();
 
         // move in line with row
         cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 9);
 
         cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
-        // drop hook
+        XMC_Delay(10);
         move_hook_down();
 
         cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 2);
+        XMC_Delay(10);
         move_hook_up();
 
         // move backward out of row without hitting anything
@@ -354,38 +361,43 @@ void move_part_back(int part_number){
 
 // pick part
 void pick_part(int part_number){
-    part_number = part_number;
     plotter_busy = true;
 
     if(part_number <= 2){
 
         // move the part in the way out of the way
-        move_part(part_number, part_number + 3); // part number + 3 is the part we need to move out of the way
-
+        if(bin_present[part_number + 3]){
+            move_part(part_number, part_number + 3); // part number + 3 is the part we need to move out of the way
+        }
         // Pick actual box
         // move to approach position
         cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 2);
         // drop the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_down();
 
         cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
         // lift the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_up();
 
         // Move back through row
-        cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 18);
-        // drop the actuator here (still needs code)
+        cartesian_move(part_x_locations[part_number], 3.0);
 
         cartesian_move(deliver_location_x, deliver_location_y);
         // drop the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_down();
 
         cartesian_move(deliver_location_x, deliver_location_y - 2.0);
+        XMC_Delay(10);
         move_hook_up();
 
 
         // Move stored part back
-        move_part_back(part_number + 3);
+        if(bin_present[part_number + 3]){
+            move_part_back(part_number + 3);
+        }
 
         // go back to 0,0 and recalibrate with the limit switches
         cartesian_move(1.0, 1.0);
@@ -399,10 +411,12 @@ void pick_part(int part_number){
         // move to approach position
         cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 2.0);
         // drop the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_down();
 
         cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
         // lift the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_up();
 
         
@@ -411,9 +425,11 @@ void pick_part(int part_number){
 
         cartesian_move(deliver_location_x, deliver_location_y);
         // drop the actuator here (still needs code)
+        XMC_Delay(10);
         move_hook_down();
 
         cartesian_move(deliver_location_x, deliver_location_y - 2.0);
+        XMC_Delay(10);
         move_hook_up();
 
         // go back to 0,0 and recalibrate with the limit switches
@@ -422,31 +438,40 @@ void pick_part(int part_number){
         home();
         plotter_busy = false;
     }
+    bin_present[part_number] = false;
 
 
 }
 
 void sort_part(int part_number){
-    if(part_number <= 2){
+    if(part_number <= 2 && bin_present[part_number + 3]){
         move_part(part_number, part_number + 3);
     }
     cartesian_move(sort_location_x, sort_location_y - 2);
+    XMC_Delay(10);
     move_hook_down();
 
     cartesian_move(sort_location_x, sort_location_y);
+    XMC_Delay(10);
     move_hook_up();
 
+    // move into row
+    cartesian_move(part_x_locations[part_number], 3.0);
+
     cartesian_move(part_x_locations[part_number], part_y_locations[part_number]);
+    XMC_Delay(10);
     move_hook_down();
 
     cartesian_move(part_x_locations[part_number], part_y_locations[part_number] - 2);
+    XMC_Delay(10);
     move_hook_up();
 
-    if(part_number <= 2){
+    if(part_number <= 2&& bin_present[part_number + 3]){
         move_part_back(part_number + 3);
     }
     cartesian_move(1.0, 1.0);
     home();
+    bin_present[part_number] = true;
 
 
 }

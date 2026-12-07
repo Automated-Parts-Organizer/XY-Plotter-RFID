@@ -22,6 +22,7 @@ extern float sort_location_x;
 extern float sort_location_y;
 extern float row_approach_location_x[3];
 extern float row_approach_location_y[3];
+extern bool bin_present[6];
 
 bool motor_move_start(unsigned motor, uint32_t steps, bool direction);
 void motor_timer_tick(void);
