@@ -98,9 +98,6 @@ int main(void){
     RC522_FullConfig();
 
     UART1_Init(115200U);
-
-    char test_char = 'A';
-    int i = 5;
     home();
 
     for (;;)
@@ -111,13 +108,18 @@ int main(void){
         uint8_t read_data[16];
         if(UART1_TryReadChar(&received)){
             printf("RX: %c\n", received);
-            if(received >= '1' && received <= '6'){
+            int part_number = received - '0';
+            if(received >= '1' && received <= '6' && bin_present[part_number - 1]){
                 UART1_SendByte('F');
                 int part_number = received - '0';
                 pick_part(part_number - 1);
                 UART1_SendByte('D');
                 bin_present[part_number - 1] = false;
-
+                XMC_Delay(50);
+            }
+            else{
+                // Denied: Bin is not present
+                UART1_SendByte('N');
             }
         }
         else if (RC522_IsTagPresent() &&
@@ -137,6 +139,7 @@ int main(void){
                     sort_part(id - 1);
                     UART1_SendByte('R'); // Returned
                     bin_present[id - 1] = true;
+                    XMC_Delay(50);
                 }
             }
             else{
@@ -210,8 +213,7 @@ int main(void){
         //     sort_part(3);
         // }
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 13)){
-            pick_part(5);
-            pick_part(2);
+            reset_plotter();
         }
         if(!XMC_GPIO_GetInput(XMC_GPIO_PORT15, 12)){
             sort_part(3);

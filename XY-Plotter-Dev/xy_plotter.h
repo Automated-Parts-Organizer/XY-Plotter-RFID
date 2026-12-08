@@ -32,5 +32,8 @@ void cartesian_move(float x, float y);
 void pick_part(int part_number);
 void sort_part(int part_number);
 bool home(void);
+// Stop timer-driven moves and home both axes. Call from the main loop.
+// Returns false if homing fails or interrupts are unavailable.
+bool reset_plotter(void);
 
 #endif

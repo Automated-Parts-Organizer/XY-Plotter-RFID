@@ -509,3 +509,33 @@ bool home(void){
     y_pos = 0.0f;
     return true;
 }
+
+// Call from the main loop with interrupts enabled, never from an interrupt.
+// Discard both active moves, then find the origin using the limit switches.
+bool reset_plotter(void) {
+    if (__get_IPSR() != 0U || __get_PRIMASK() != 0U) {
+        return false;
+    }
+
+    // Keep the timer ISR from starting another pulse while its state is cleared.
+    NVIC_DisableIRQ(CCU40_0_IRQn);
+    for (unsigned motor = 0; motor < 2; ++motor) {
+        motor_move_t *m = &motor_moves[motor];
+        m->busy = false;
+        XMC_GPIO_SetOutputLow(motor == 0 ? XMC_GPIO_PORT0 : XMC_GPIO_PORT2,
+                              motor == 0 ? 5U : 13U);
+        m->step_high = false;
+        m->total = 0U;
+        m->sent = 0U;
+        m->wait_ticks = 0U;
+        m->homing = false;
+        m->hit_limit = false;
+    }
+    NVIC_ClearPendingIRQ(CCU40_0_IRQn);
+    NVIC_EnableIRQ(CCU40_0_IRQn);
+
+    plotter_busy = true;
+    bool homed = home();
+    plotter_busy = false;
+    return homed;
+}
