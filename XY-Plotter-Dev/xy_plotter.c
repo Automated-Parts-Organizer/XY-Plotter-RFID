@@ -59,7 +59,7 @@ float y_pos;
 // part locations
 // green = 0, red = 1, blue = 2
 float part_x_locations[6] = {5.0, 12.625, 20.25, 5.0, 12.625, 20.25};
-float part_y_locations[6] = {25.625, 25.625, 25.625, 18.0, 18.0, 18.0};
+float part_y_locations[6] = {25.6, 25.6, 25.6, 18.0, 18.0, 18.0};
 
 // float row_approach_location_x[3] = {9.0, 18.0, 27.0};
 // float row_approach_location_y[3] = {7.0, 7.0, 7.0};
@@ -83,7 +83,7 @@ bool plotter_busy = false;
 // dont use the old move functions while these are running
 #define MOTOR_TICK_HZ       20000U  // timer ticks per second
 #define MOTOR_START_SPEED   200.0f  // start and stop speed in steps/sec
-#define MOTOR_MAX_SPEED    4000.0f  // max speed in steps/sec
+#define MOTOR_MAX_SPEED    9000.0f  // max speed in steps/sec
 #define MOTOR_ACCEL        8000.0f  // acceleration in steps/sec squared
 #define X_STEPS_PER_CM     1040.0f  // x steps per cm at 1/16
 #define Y_STEPS_PER_CM     1040.0f  // y steps per cm at 1/16
@@ -312,7 +312,7 @@ void move_part(int part_number, int move_part_number){
         move_hook_up();
 
         // move backward out of row without hitting anything
-        cartesian_move(part_x_locations[move_part_number], part_y_locations[move_part_number] - 9);
+        cartesian_move(part_x_locations[move_part_number], store_y_locations[move_part_number]);
   
 
         cartesian_move(store_x_locations[move_part_number], store_y_locations[move_part_number]);
